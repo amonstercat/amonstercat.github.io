@@ -2,12 +2,19 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import PostList from "../../components/PostList.astro";
 import { getPublishedPosts } from "../../lib/posts";
+
 const posts = await getPublishedPosts();
 ---
-<BaseLayout title="文章" description="关于 AI Agent、后端开发、音乐与生活的记录。">
-  <main class="content-shell page-section">
-    <header class="page-heading"><h1>文章</h1><p>工程问题慢慢拆，生活里的兴趣也记一点。这里有 {posts.length} 篇记录。</p></header>
-    <nav class="mb-8 flex flex-wrap gap-3" aria-label="按主题阅读"><a class="tag-pill" href="/tags/Agent/">AI Agent</a><a class="tag-pill" href="/tags/黑胶/">黑胶与音乐</a><a class="tag-pill" href="/tags/投资入门/">投资入门</a><a class="tag-pill" href="/tags/">全部标签</a></nav>
+
+<BaseLayout title="文章" description="Amonstercat 的全部文章。">
+  <main class="shell py-16">
+    <div class="mb-8 flex items-end justify-between gap-6">
+      <div>
+        <p class="mb-3 text-sm font-semibold uppercase tracking-wide text-sky-600">Archive</p>
+        <h1 class="text-4xl font-bold tracking-tight text-slate-950 sm:text-5xl">文章</h1>
+      </div>
+      <span class="text-sm font-medium text-slate-500">{posts.length} 篇</span>
+    </div>
     <PostList posts={posts} />
   </main>
 </BaseLayout>

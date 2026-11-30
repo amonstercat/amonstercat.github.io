@@ -17,55 +17,55 @@ const toc = headings.filter((heading) => heading.depth >= 2 && heading.depth <= 
 ---
 
 <BaseLayout title={post.data.title} description={post.data.description} image={post.data.cover}>
-  <main class:list={["shell article-layout", { "article-layout-with-toc": toc.length > 0 }]}>
-    <article class="article-content min-w-0">
-      <header class="article-header">
-        <a class="article-backlink" href="/blog/">全部文章</a>
-        <h1 class="article-title">{post.data.title}</h1>
-        <div class="mt-5 text-sm text-slate-500">
-          <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
-          {post.data.updatedDate && <span> · 更新于 {formatDate(post.data.updatedDate)}</span>}
-        </div>
-        <div class="article-tags" aria-label="文章标签">
-          {post.data.tags.map((tag) => <a href={`/tags/${encodeURIComponent(tag)}/`}>{tag}</a>)}
-        </div>
-      </header>
+  <main class="shell grid gap-10 py-16 lg:grid-cols-[14rem_minmax(0,52rem)_14rem] lg:items-start">
+    <aside class="article-toc-sidebar hidden lg:block">
       {
-        post.data.cover && (
-          <figure class="mt-10 overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <img class="aspect-[3/2] w-full object-cover" src={post.data.cover} alt={`《${post.data.title}》文章封面`} loading="eager" />
-          </figure>
-        )
-      }
-      <div class="article-prose article-body mt-10">
-        <Content />
-      </div>
-      <footer class="article-end">
-        <a href="/blog/">浏览更多文章</a>
-        <a href="/about/">关于作者</a>
-      </footer>
-    </article>
-    {
-      toc.length > 0 && (
-        <aside class="article-toc-sidebar">
-          <nav class="article-toc-desktop" aria-label="文章目录">
-            <p class="article-toc-label">本文目录</p>
-            <ol>
+        toc.length > 0 && (
+          <nav class="article-toc-desktop rounded-xl border border-slate-200 bg-white/80 p-4 text-sm shadow-sm backdrop-blur" aria-label="文章目录">
+            <p class="mb-3 font-semibold text-slate-950">目录</p>
+            <ol class="space-y-2">
               {toc.map((heading) => (
-                <li class={heading.depth === 3 ? "article-toc-subheading" : ""}>
-                  <a href={`#${heading.slug}`}>{heading.text}</a>
+                <li class={heading.depth === 3 ? "pl-3" : ""}>
+                  <a class="block leading-6 text-slate-500 no-underline transition hover:text-sky-600" href={`#${heading.slug}`}>
+                    {heading.text}
+                  </a>
                 </li>
               ))}
             </ol>
           </nav>
-        </aside>
-      )
-    }
+        )
+      }
+    </aside>
+    <article class="min-w-0">
+      <header class="border-b border-slate-200 pb-10">
+        <p class="mb-4 text-sm font-semibold uppercase tracking-wide text-sky-600">Article</p>
+        <h1 class="text-4xl font-bold tracking-tight text-slate-950 sm:text-5xl">{post.data.title}</h1>
+        <div class="mt-5 text-sm font-medium text-slate-500">
+          <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+          {post.data.updatedDate && <span> · 更新于 {formatDate(post.data.updatedDate)}</span>}
+        </div>
+        <div class="mt-5 flex flex-wrap gap-2">
+          {post.data.tags.map((tag) => <a class="tag-pill" href={`/tags/${tag}/`}>{tag}</a>)}
+        </div>
+
+      </header>
+      {
+        post.data.cover && (
+          <figure class="mt-10 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <img class="aspect-[3/2] w-full object-cover" src={post.data.cover} alt={`《${post.data.title}》文章封面`} loading="eager" />
+          </figure>
+        )
+      }
+      <div class="article-prose mt-10">
+        <Content />
+      </div>
+    </article>
+    <div class="hidden lg:block" aria-hidden="true" />
   </main>
   {
     toc.length > 0 && (
       <>
-        <button class="article-toc-trigger" type="button" data-toc-open aria-controls="article-toc-dialog" aria-haspopup="dialog">目录</button>
+        <button class="article-toc-trigger lg:hidden" type="button" data-toc-open aria-controls="article-toc-dialog" aria-haspopup="dialog">目录</button>
         <dialog class="article-toc-dialog" id="article-toc-dialog" aria-labelledby="article-toc-title">
           <div class="article-toc-dialog-header">
             <h2 id="article-toc-title">文章目录</h2>
@@ -85,106 +85,16 @@ const toc = headings.filter((heading) => heading.depth >= 2 && heading.depth <= 
     )
   }
   <style>
-    .article-layout {
-      padding-block: 3.5rem 0;
-    }
-    .article-content {
-      width: 100%;
-      max-width: 46rem;
-      margin-inline: auto;
-    }
-    .article-header {
-      padding-bottom: 2rem;
-      border-bottom: 1px solid #e2e8f0;
-    }
-    .article-backlink {
-      display: inline-block;
-      margin-bottom: 1.5rem;
-      color: #64748b;
-      font-size: 0.875rem;
-      text-decoration: none;
-    }
-    .article-backlink:hover { color: #0369a1; }
-    .article-title {
-      margin: 0;
-      color: #0f172a;
-      font-size: clamp(1.875rem, 3.3vw, 2.625rem);
-      font-weight: 650;
-      line-height: 1.35;
-      letter-spacing: -0.025em;
-      overflow-wrap: anywhere;
-      text-wrap: balance;
-    }
-    .article-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem 1rem;
-      margin-top: 1rem;
-      font-size: 0.875rem;
-    }
-    .article-tags a { color: #0369a1; text-decoration: none; }
-    .article-tags a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
-    .article-body {
-      font-size: 1.0625rem;
-      line-height: 1.9;
-      overflow-wrap: anywhere;
-    }
-    .article-body :global(h2),
-    .article-body :global(h3) { scroll-margin-top: 6rem; }
-    .article-body :global(.agent-runtime-meta) {
-      border-left-color: #7dd3fc;
-      background: #f8fafc;
-      color: #475569;
-    }
-    .article-body :global(table) {
-      display: block;
-      max-width: 100%;
-      overflow-x: auto;
-      overscroll-behavior-inline: contain;
-      font-size: 0.875rem;
-    }
-    .article-body :global(pre) {
-      max-width: 100%;
-      overflow-x: auto;
-      overscroll-behavior-inline: contain;
-      font-size: 0.875rem;
-      line-height: 1.75;
-    }
-    .article-body :global(img),
-    .article-body :global(svg) { max-width: 100%; height: auto; }
-    .article-end {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1.5rem;
-      margin-top: 3.5rem;
-      padding-top: 1.5rem;
-      border-top: 1px solid #e2e8f0;
-      font-size: 0.875rem;
-    }
-    .article-end a { color: #0369a1; text-decoration: none; }
-    .article-end a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
-    .article-toc-sidebar { display: none; }
     .article-toc-sidebar .article-toc-desktop {
-      position: sticky;
-      top: 6.5rem;
+      position: fixed;
+      top: 6rem;
+      left: max(0.75rem, calc((100% - 88rem) / 2));
+      width: 14rem;
       max-height: calc(100dvh - 7.5rem);
       overflow-y: auto;
       overscroll-behavior: contain;
-      scrollbar-width: thin;
-      padding-inline: 1.25rem 0.5rem;
-      border-left: 1px solid #e2e8f0;
-      font-size: 0.875rem;
+      scrollbar-gutter: stable;
     }
-    .article-toc-label { margin: 0 0 1rem; color: #0f172a; font-weight: 600; }
-    .article-toc-desktop ol { margin: 0; padding: 0; list-style: none; }
-    .article-toc-desktop a {
-      display: block;
-      padding-block: 0.375rem;
-      color: #64748b;
-      line-height: 1.6;
-      text-decoration: none;
-    }
-    .article-toc-desktop a:hover { color: #0369a1; }
     .article-toc-trigger {
       position: fixed;
       right: 1rem;
@@ -227,63 +137,30 @@ const toc = headings.filter((heading) => heading.depth >= 2 && heading.depth <= 
     .article-toc-mobile-nav a { display: block; padding: 0.5rem 0; color: #475569; text-decoration: none; line-height: 1.6; }
     .article-toc-mobile-nav a:hover { color: #0284c7; }
     .article-toc-subheading { padding-left: 0.875rem; font-size: 0.875rem; }
-    @media (min-width: 72rem) {
-      .article-layout-with-toc {
-        display: grid;
-        grid-template-columns: minmax(0, 46rem) 13rem;
-        align-items: start;
-        justify-content: center;
-        gap: 3.5rem;
-      }
-      .article-toc-sidebar { display: block; align-self: stretch; }
-      .article-toc-trigger { display: none; }
-    }
-    @media (max-width: 40rem) {
-      .article-layout { padding-top: 2rem; }
-      .article-body { font-size: 1rem; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .article-toc-desktop a,
-      .article-toc-mobile-nav a { transition: none; }
-    }
     @media print { .article-toc-sidebar, .article-toc-trigger, .article-toc-dialog { display: none !important; } }
   </style>
   <script>
     const tocDialog = document.querySelector<HTMLDialogElement>("#article-toc-dialog");
     const tocTrigger = document.querySelector<HTMLButtonElement>("[data-toc-open]");
-    let previousBodyOverflow: string | null = null;
-    const restoreBodyScroll = () => {
-      if (previousBodyOverflow === null) return;
-      document.body.style.overflow = previousBodyOverflow;
-      previousBodyOverflow = null;
-    };
-    const closeToc = () => {
-      if (!tocDialog?.open) return;
-      tocDialog.close();
-      restoreBodyScroll();
-    };
+    let previousBodyOverflow = "";
     tocTrigger?.addEventListener("click", () => {
       if (!tocDialog || tocDialog.open) return;
-      // A native close event can still be queued when the dialog reopens.
-      restoreBodyScroll();
       previousBodyOverflow = document.body.style.overflow;
       tocDialog.showModal();
       document.body.style.overflow = "hidden";
     });
-    tocDialog?.querySelector("[data-toc-close]")?.addEventListener("click", closeToc);
+    tocDialog?.querySelector("[data-toc-close]")?.addEventListener("click", () => tocDialog.close());
     tocDialog?.querySelector("nav")?.addEventListener("click", (event) => {
-      if ((event.target as Element).closest("a[href^='#']")) closeToc();
+      if ((event.target as Element).closest("a[href^='#']")) tocDialog.close();
     });
-    tocDialog?.addEventListener("cancel", restoreBodyScroll);
     tocDialog?.addEventListener("close", () => {
-      if (tocDialog.open) return;
-      restoreBodyScroll();
+      document.body.style.overflow = previousBodyOverflow;
       tocTrigger?.focus({ preventScroll: true });
     });
     tocDialog?.addEventListener("click", (event) => {
       if (event.target !== tocDialog) return;
       const box = tocDialog.getBoundingClientRect();
-      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) closeToc();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) tocDialog.close();
     });
     const blocks = Array.from(document.querySelectorAll("pre > code")).filter((block) => {
       const text = block.textContent?.trimStart() ?? "";
