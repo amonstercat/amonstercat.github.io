@@ -742,14 +742,12 @@
     }
   });
 
-  window.addEventListener('load', () => {
-    bgm.prewarm();
-    // Try immediate autoplay first; if browser policy blocks unmuted autoplay, seamlessly start on the very first click/tap/key anywhere
-    bgm.play(true).then((res) => {
-      if (res && res.blocked && !userPaused) {
-        armGestureAutoplay();
-      }
-    });
+  // Start autoplay immediately on script ready (do not wait for full-res original photos to finish window.load)
+  bgm.prewarm();
+  bgm.play(true).then((res) => {
+    if (res && res.blocked && !userPaused) {
+      armGestureAutoplay();
+    }
   });
 
   /* ── Keyboard Shortcuts (instant, no lag) ─────────────────────────────── */
