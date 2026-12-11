@@ -6,6 +6,13 @@ import { getPublishedPosts, getAllTags } from "../lib/posts";
 const posts = await getPublishedPosts();
 const tags = getAllTags(posts);
 const recentPosts = posts.slice(0, 5);
+const plogPreview = [
+  { id: "kobe-seaside-platform", src: "/photos/assets/thumbs/01-kobe-seaside-platform.jpg", label: "Kobe · 2024" },
+  { id: "atami-dusk-bay", src: "/photos/assets/thumbs/03-shizuoka-dusk-bay.jpg", label: "Atami · 2025" },
+  { id: "morioka-mt-iwate", src: "/photos/assets/thumbs/12-morioka-mt-iwate.jpg", label: "Morioka · 2026" },
+  { id: "aomori-violet-tracks", src: "/photos/assets/thumbs/17-aomori-violet-tracks.jpg", label: "Aomori · 2026" },
+  { id: "aomori-apple-vending", src: "/photos/assets/thumbs/30-aomori-apple-vending.jpg", label: "Aomori · 2026" },
+];
 ---
 
 <BaseLayout>
@@ -22,6 +29,51 @@ const recentPosts = posts.slice(0, 5);
         <div class="rounded-lg border border-sky-100 bg-sky-50/70 p-5">
           <strong class="block text-sm font-semibold text-slate-950">当前方向</strong>
           <p class="mt-3 text-sm leading-7 text-slate-600">软件与系统、音乐与唱片、好物观察，以及偶尔的生活碎片。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="pb-10" aria-labelledby="japan-plog">
+      <div class="rounded-xl border border-slate-200 bg-white/85 p-5 shadow-sm backdrop-blur sm:p-6">
+        <div class="mb-4 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2 text-xs font-medium text-[#e83828]">
+              <span class="size-1.5 rounded-full bg-[#e83828]" aria-hidden="true"></span>
+              <span>Japan Photo Journal · 2024–2026</span>
+            </div>
+            <h2 id="japan-plog" class="mt-1 text-xl font-semibold tracking-tight text-slate-950">
+              What's going on!? · 30 帧日本旅行切片
+            </h2>
+            <p class="mt-1 text-sm text-slate-500">
+              关西、东海港湾与东北四组切片，配双曲无间隙 BGM，点进画面即可切帧与盖章。
+            </p>
+          </div>
+          <a
+            class="inline-flex items-center gap-1.5 rounded-full border border-[#e83828]/30 bg-[#e83828]/5 px-4 py-1.5 text-sm font-medium text-[#e83828] no-underline transition hover:border-[#e83828] hover:bg-[#e83828] hover:text-white"
+            href="/photos/"
+          >
+            进入 Plog ↗
+          </a>
+        </div>
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          {plogPreview.map((item) => (
+            <a
+              class="group relative block aspect-[3/4] overflow-hidden rounded-lg bg-slate-100 no-underline"
+              href={`/photos/#${item.id}`}
+              aria-label={`打开 Plog：${item.label}`}
+            >
+              <img
+                src={item.src}
+                alt={item.label}
+                loading="lazy"
+                decoding="async"
+                class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+              />
+              <span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 via-black/20 to-transparent px-2.5 pb-2 pt-6 font-mono text-[11px] text-white/90">
+                {item.label}
+              </span>
+            </a>
+          ))}
         </div>
       </div>
     </section>

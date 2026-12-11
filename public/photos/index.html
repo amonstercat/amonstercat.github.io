@@ -3,39 +3,123 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#e83828">
-  <meta name="description" content="Photographs from Japan. Click anywhere for the next frame.">
-  <title>Japan - Photo Journal</title>
+  <meta name="theme-color" content="#121417">
+  <meta name="description" content="30 frames across Japan (2024–2026) with continuous-mix BGM. Click anywhere to drift and leave a mark.">
+  <title>What's going on!? — Japan Photo Journal · Amonstercat</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='13' fill='%23e83828'/%3E%3C/svg%3E">
-  <link rel="preload" href="assets/tree-and-water.jpg" as="image">
-  <link rel="stylesheet" href="style.css?v=3">
-  <script src="photos.js?v=3" defer></script>
-  <script src="app.js?v=3" defer></script>
+  <link rel="preload" href="assets/frames/01-kobe-seaside-platform.jpg" as="image">
+  <link rel="stylesheet" href="style.css?v=8">
+  <script src="photos.js?v=8" defer></script>
+  <script src="stamps.js?v=8" defer></script>
+  <script src="bgm.js?v=8" defer></script>
+  <script src="app.js?v=8" defer></script>
 </head>
-<body>
+<body data-mode="repeat">
   <main class="stage" id="stage">
-    <button class="photograph" id="photograph" type="button" aria-label="Next photograph" aria-describedby="instructions"></button>
+    <button class="photograph" id="photograph" type="button" aria-label="Next photograph" aria-describedby="instructions">
+      <span class="stage-layer is-active" id="layerA" aria-hidden="true"></span>
+      <span class="stage-layer" id="layerB" aria-hidden="true"></span>
+    </button>
+
     <div class="marks" id="marks" aria-hidden="true"></div>
-    <div class="site-links">
-      <h1>What's going on!?</h1>
-      <button class="text-link" id="clearMarks" type="button">Am I dreaming?</button>
+
+    <!-- Top-left: return to main blog -->
+    <div class="corner corner-tl">
+      <a class="hud-link" href="/" aria-label="Back to Amonstercat Blog">← blog</a>
     </div>
-    <button class="text-link info" id="infoButton" type="button" aria-label="View the current photograph and information">info</button>
-    <p class="sr-only" id="instructions">Click the photograph for the next frame and leave a symbol. Select Am I dreaming? to clear the symbols. Select info to view the complete photograph. Use the arrow keys to change photographs and Escape to close.</p>
+
+    <!-- Top-center: chelmico-inspired title, clear stamps & minimal chapter strip -->
+    <header class="site-links">
+      <h1>What's going on!?</h1>
+      <button class="hud-link" id="clearMarks" type="button">Am I dreaming?</button>
+      <nav class="chapters" id="chapters" aria-label="Photo chapters"></nav>
+    </header>
+
+    <!-- Top-right: contact sheet, repeat/frame mode & full info -->
+    <div class="corner corner-tr">
+      <button class="hud-link" id="indexButton" type="button" aria-label="Open 35mm contact sheet">index</button>
+      <button class="hud-link mode-toggle" id="modeButton" type="button" aria-label="Toggle repeat and single frame view">frame</button>
+      <button class="hud-link" id="infoButton" type="button" aria-label="View full photograph and note">info</button>
+    </div>
+
+    <!-- Subtle first-visit whisper -->
+    <p class="stage-hint" id="stageHint" aria-hidden="true">click anywhere to drift &amp; stamp · tap ♪ for continuous mix</p>
+
+    <!-- Bottom-left: quiet frame metadata -->
+    <button class="frame-caption" id="frameCaption" type="button" aria-label="Open photograph details">
+      <span class="frame-num" id="frameNum">01 / 30</span>
+      <span class="frame-place" id="framePlace">Kobe · 2024</span>
+      <span class="frame-title" id="frameTitle">Platform facing the sea</span>
+    </button>
+
+    <!-- Bottom-right: continuous-mix dual-deck BGM capsule -->
+    <aside class="bgm-dock" id="bgmDock" aria-label="Background music continuous mix player">
+      <button class="bgm-play" id="bgmPlay" type="button" aria-label="Play background music" aria-pressed="false">
+        <span class="bgm-icon-play" aria-hidden="true">
+          <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><path d="M4 2.6v10.8L13.2 8 4 2.6z"/></svg>
+        </span>
+        <span class="bgm-bars" aria-hidden="true">
+          <i></i><i></i><i></i>
+        </span>
+      </button>
+
+      <div class="bgm-meta">
+        <div class="bgm-line-top">
+          <span class="bgm-side" id="bgmSide">Side A</span>
+          <span class="bgm-mix-badge" id="bgmMixBadge" aria-live="polite">mix</span>
+          <span class="bgm-track" id="bgmTrack">インソムニアガール (Inst.)</span>
+        </div>
+        <div class="bgm-artist" id="bgmArtist">HOTEL DONUTS · continuous mix</div>
+      </div>
+
+      <button class="bgm-switch" id="bgmSwitch" type="button" title="Crossfade to next side (N)" aria-label="Crossfade to other track">
+        <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 6h11l-3-3M17 14H6l3 3"/>
+        </svg>
+      </button>
+
+      <span class="bgm-progress" aria-hidden="true">
+        <span class="bgm-progress-fill" id="bgmProgress"></span>
+      </span>
+    </aside>
+
+    <p class="sr-only" id="instructions">Click the photograph to advance and place a vermilion graphic stamp. Select Am I dreaming? to clear stamps. Choose a chapter to filter the roll. Press G for the contact sheet, I for full view, F to toggle repeat or frame mode, M to play or pause continuous BGM, N to crossfade sides, and Left or Right arrows to step through frames.</p>
     <div class="sr-only" id="status" role="status" aria-live="polite"></div>
   </main>
 
+  <!-- 35mm Contact Sheet Drawer -->
+  <dialog class="sheet" id="sheetDialog" aria-labelledby="sheetHeading">
+    <div class="sheet-inner">
+      <header class="sheet-header">
+        <div class="sheet-title-wrap">
+          <h2 id="sheetHeading">Japan · 2024–2026</h2>
+          <p class="sheet-subtitle" id="sheetSubtitle">30 frames across Japan, 2024–2026</p>
+        </div>
+        <div class="sheet-controls">
+          <div class="sheet-tabs" id="sheetTabs" role="tablist" aria-label="Filter contact sheet"></div>
+          <button class="hud-link sheet-close" id="closeSheet" type="button" aria-label="Close contact sheet">close</button>
+        </div>
+      </header>
+      <div class="sheet-grid" id="sheetGrid"></div>
+    </div>
+  </dialog>
+
+  <!-- Full-Frame Lightbox -->
   <dialog class="viewer" id="viewer" aria-labelledby="viewerTitle">
-    <img id="viewerImage" src="assets/tree-and-water.jpg" alt="">
+    <img id="viewerImage" src="assets/frames/01-kobe-seaside-platform.jpg" alt="">
     <div class="viewer-meta">
+      <div class="viewer-kicker" id="viewerKicker"></div>
       <h2 id="viewerTitle"></h2>
       <p id="viewerDescription"></p>
-      <a id="originalLink" href="assets/tree-and-water.jpg" target="_blank" rel="noopener">Open original ↗</a>
+      <a id="originalLink" href="assets/frames/01-kobe-seaside-platform.jpg" target="_blank" rel="noopener">Open original ↗</a>
     </div>
-    <button class="text-link close" id="closeViewer" type="button" aria-label="Close photograph">close</button>
-    <button class="text-link previous" id="previousPhoto" type="button" aria-label="Previous photograph">←</button>
-    <button class="text-link next" id="nextPhoto" type="button" aria-label="Next photograph">→</button>
+    <button class="hud-link close" id="closeViewer" type="button" aria-label="Close photograph">close</button>
+    <button class="viewer-arrow previous" id="previousPhoto" type="button" aria-label="Previous photograph">←</button>
+    <button class="viewer-arrow next" id="nextPhoto" type="button" aria-label="Next photograph">→</button>
   </dialog>
-  <noscript><p class="no-script">Enable JavaScript to browse photographs. <a href="assets/tree-and-water.jpg">Open photograph</a></p></noscript>
+
+  <noscript>
+    <p class="no-script">Enable JavaScript to browse photographs. <a href="assets/frames/01-kobe-seaside-platform.jpg">Open photograph</a></p>
+  </noscript>
 </body>
 </html>
