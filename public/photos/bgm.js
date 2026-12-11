@@ -213,8 +213,8 @@
       else await this.play();
     }
 
-    async play() {
-      if (this.playing || !this.tracks.length) return;
+    async play(isAutoAttempt = false) {
+      if (this.playing || !this.tracks.length) return { ok: true, blocked: false };
       this.initDecks();
 
       const slot = this.activeSlot;
@@ -228,31 +228,52 @@
       deck.muted = false;
       deck.volume = 0;
 
-      // Silently unlock standby deck inside user gesture so future auto-crossfades never block
-      const standbyDeck = this.decks[standby];
-      if (standbyDeck && !this.primed[standby]) {
-        this.primed[standby] = true;
-        standbyDeck.muted = true;
-        standbyDeck.volume = 0;
-        const p = standbyDeck.play();
-        if (p && typeof p.then === 'function') {
-          p.then(() => {
-            if (this.activeSlot !== standby && !this.mixing) {
-              standbyDeck.pause();
-              try { standbyDeck.currentTime = 0; } catch {}
-            }
-            standbyDeck.muted = false;
-          }).catch(() => {
-            standbyDeck.muted = false;
-          });
+      // Silently unlock standby deck inside a real user gesture so future auto-crossfades never block
+      if (!isAutoAttempt) {
+        const standbyDeck = this.decks[standby];
+        if (standbyDeck && !this.primed[standby]) {
+          this.primed[standby] = true;
+          standbyDeck.muted = true;
+          standbyDeck.volume = 0;
+          const p = standbyDeck.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => {
+              if (this.activeSlot !== standby && !this.mixing) {
+                standbyDeck.pause();
+                try { standbyDeck.currentTime = 0; } catch {}
+              }
+              standbyDeck.muted = false;
+            }).catch(() => {
+              this.primed[standby] = false;
+              standbyDeck.muted = false;
+            });
+          }
         }
       }
 
       try {
         await deck.play();
-      } catch {
+      } catch (err) {
+        if (err && err.name === 'NotAllowedError') {
+          this.loading = false;
+          this.playing = false;
+          this.emit(true);
+          return { ok: false, blocked: true };
+        }
         if (this.tryFallbackSource(slot)) {
-          try { await deck.play(); } catch {}
+          try {
+            await deck.play();
+          } catch (err2) {
+            this.loading = false;
+            this.playing = false;
+            this.emit(true);
+            return { ok: false, blocked: err2?.name === 'NotAllowedError' };
+          }
+        } else {
+          this.loading = false;
+          this.playing = false;
+          this.emit(true);
+          return { ok: false, blocked: false };
         }
       }
 
@@ -270,6 +291,7 @@
 
       this.startMonitor();
       this.emit(true);
+      return { ok: true, blocked: false };
     }
 
     pause() {

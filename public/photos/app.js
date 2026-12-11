@@ -101,7 +101,7 @@
   }
 
   function updateClearLabel() {
-    clearMarksBtn.textContent = stampCount > 0 ? `Am I dreaming? [${stampCount}]` : 'Am I dreaming?';
+    clearMarksBtn.textContent = stampCount > 0 ? `wipe it clean [${stampCount}]` : 'wipe it clean';
   }
 
   function renderChapters() {
@@ -566,16 +566,57 @@
   window.__plogBGM = bgm;
   renderPlaylist(0);
 
+  let userPaused = false;
+  let awaitingGesture = false;
+
+  function disarmGestureAutoplay() {
+    if (!awaitingGesture) return;
+    awaitingGesture = false;
+    window.removeEventListener('pointerdown', onFirstGesture, true);
+    window.removeEventListener('keydown', onFirstGesture, true);
+  }
+
+  function onFirstGesture(e) {
+    // Let explicit transport clicks handle themselves without double-toggling
+    if (e.target && e.target.closest && e.target.closest('#bgmPlay, #bgmPrev, #bgmNext, #bgmList')) {
+      disarmGestureAutoplay();
+      return;
+    }
+    disarmGestureAutoplay();
+    if (!userPaused && !bgm.playing) {
+      bgm.play(false);
+    }
+  }
+
+  function armGestureAutoplay() {
+    if (awaitingGesture || userPaused || bgm.playing) return;
+    awaitingGesture = true;
+    bgmBarLabel.textContent = `TAP ANYWHERE · 01/${String(tracks.length).padStart(2, '0')}`;
+    window.addEventListener('pointerdown', onFirstGesture, true);
+    window.addEventListener('keydown', onFirstGesture, true);
+  }
+
   bgmPlay.addEventListener('click', (e) => {
     e.stopPropagation();
-    bgm.toggle();
+    disarmGestureAutoplay();
+    if (bgm.playing) {
+      userPaused = true;
+      bgm.pause();
+    } else {
+      userPaused = false;
+      bgm.play(false);
+    }
   });
   bgmPrev.addEventListener('click', (e) => {
     e.stopPropagation();
+    disarmGestureAutoplay();
+    userPaused = false;
     bgm.prev();
   });
   bgmNext.addEventListener('click', (e) => {
     e.stopPropagation();
+    disarmGestureAutoplay();
+    userPaused = false;
     bgm.next();
   });
 
@@ -702,7 +743,13 @@
   });
 
   window.addEventListener('load', () => {
-    setTimeout(() => bgm.prewarm(), 500);
+    bgm.prewarm();
+    // Try immediate autoplay first; if browser policy blocks unmuted autoplay, seamlessly start on the very first click/tap/key anywhere
+    bgm.play(true).then((res) => {
+      if (res && res.blocked && !userPaused) {
+        armGestureAutoplay();
+      }
+    });
   });
 
   /* ── Keyboard Shortcuts (instant, no lag) ─────────────────────────────── */
@@ -720,7 +767,14 @@
       changePhoto(-1, true);
     } else if (e.key.toLowerCase() === 'm') {
       e.preventDefault();
-      bgm.toggle();
+      disarmGestureAutoplay();
+      if (bgm.playing) {
+        userPaused = true;
+        bgm.pause();
+      } else {
+        userPaused = false;
+        bgm.play(false);
+      }
     } else if (e.key.toLowerCase() === 'n') {
       e.preventDefault();
       bgm.next();
