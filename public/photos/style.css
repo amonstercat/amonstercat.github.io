@@ -612,7 +612,7 @@ body:not([data-mode="tile"]) .frame-stamp { display: none; }
   }
 }
 
-/* 5-track expandable playlist drawer */
+/* 6-track expandable playlist drawer */
 .bgm-list {
   position: absolute;
   left: -1px;
@@ -620,7 +620,7 @@ body:not([data-mode="tile"]) .frame-stamp { display: none; }
   bottom: calc(100% + 4px);
   background: var(--ink-panel);
   border: 1px solid var(--rule);
-  max-height: 240px;
+  max-height: 295px;
   overflow-y: auto;
 }
 

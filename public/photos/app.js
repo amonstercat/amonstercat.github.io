@@ -91,7 +91,6 @@
     if (!roll.length) return;
     preload(roll[current]);
     preload(roll[(current + 1) % roll.length]);
-    preload(roll[(current + 2) % roll.length]);
     preload(roll[(current - 1 + roll.length) % roll.length]);
   }
 
@@ -192,7 +191,7 @@
 
       const img = document.createElement('img');
       img.className = 'strip-item-img';
-      img.src = photo.src;
+      img.src = photo.thumb;
       img.alt = `${photo.city}, ${photo.date}`;
       img.loading = 'lazy';
       img.decoding = 'async';
@@ -260,8 +259,9 @@
         printImg.src = photo.src;
       }
 
-      const pos = String(current + 1).padStart(2, '0');
-      const tot = String(roll.length).padStart(2, '0');
+      const digits = roll.length >= 100 ? 3 : 2;
+      const pos = String(current + 1).padStart(digits, '0');
+      const tot = String(roll.length).padStart(digits, '0');
       printMetaLeft.textContent = `NO. ${pos} / ${tot}`;
       printMetaMid.textContent = `${photo.city.toUpperCase()} · ${photo.jp}`;
       printMetaRight.textContent = photo.date.toUpperCase();
@@ -438,7 +438,7 @@
     if (!p) return;
     viewerImage.src = p.src;
     viewerImage.alt = `${p.city}, ${p.date}`;
-    viewerMeta.textContent = `${p.num} / ${String(allPhotos.length).padStart(2, '0')} · ${p.city} ${p.jp} · ${p.date} · ${p.chapter}`;
+    viewerMeta.textContent = `${p.num} / ${String(allPhotos.length).padStart(3, '0')} · ${p.city} ${p.jp} · ${p.date} · ${p.chapter} · ${p.w}×${p.h}`;
     originalLink.href = p.src;
   }
 
@@ -581,7 +581,7 @@
 
   function updateListPlacement() {
     const rect = bgmDeck.getBoundingClientRect();
-    bgmDeck.classList.toggle('is-list-below', rect.top < 260);
+    bgmDeck.classList.toggle('is-list-below', rect.top < 310);
   }
 
   bgmListBtn.addEventListener('click', (e) => {
@@ -765,7 +765,7 @@
   if (hashIdx >= 0) {
     current = hashIdx;
   } else {
-    const openers = [0, 7, 12, 22, 23, 30, 32, 57, 59];
+    const openers = [0, 12, 47, 87, 91, 139, 186, 191, 193];
     current = openers[Math.floor(Math.random() * openers.length)];
   }
 

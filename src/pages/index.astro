@@ -7,11 +7,11 @@ const posts = await getPublishedPosts();
 const tags = getAllTags(posts);
 const recentPosts = posts.slice(0, 5);
 const photoPreview = [
-  { id: "kobe-01", src: "/photos/assets/thumbs/01-kobe-seaside-platform.jpg", label: "Kobe, 2024" },
-  { id: "yokohama-37", src: "/photos/assets/thumbs/18-yokohama-peach-wheel.jpg", label: "Yokohama, 2025" },
-  { id: "morioka-33", src: "/photos/assets/thumbs/52-morioka-rain-busstop.jpg", label: "Morioka, 2026" },
-  { id: "hachinohe-13", src: "/photos/assets/thumbs/38-hachinohe-pier-gulls.jpg", label: "Hachinohe, 2026" },
-  { id: "aomori-60", src: "/photos/assets/thumbs/30-aomori-apple-vending.jpg", label: "Aomori, 2026" },
+  { id: "001-kobe-coast", src: "/photos/assets/thumbs/001-kobe-coast.jpg", label: "Kobe, 2024" },
+  { id: "092-yokohama-night", src: "/photos/assets/thumbs/092-yokohama-night.jpg", label: "Yokohama, 2025" },
+  { id: "088-morioka-night", src: "/photos/assets/thumbs/088-morioka-night.jpg", label: "Morioka, 2026" },
+  { id: "013-hachinohe-coast", src: "/photos/assets/thumbs/013-hachinohe-coast.jpg", label: "Hachinohe, 2026" },
+  { id: "187-sendai-records", src: "/photos/assets/thumbs/187-sendai-records.jpg", label: "Sendai, 2026" },
 ];
 ---
 
@@ -27,7 +27,7 @@ const photoPreview = [
       <div class="mb-5 flex items-baseline justify-between gap-6">
         <h2 id="photos-heading" class="text-sm font-semibold uppercase tracking-wider text-slate-900">Photos</h2>
         <a class="font-mono text-xs text-[#e83828] underline underline-offset-4 hover:opacity-70" href="/photos/">
-          all 60 →
+          all 200 →
         </a>
       </div>
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">

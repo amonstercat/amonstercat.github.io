@@ -1,14 +1,29 @@
-/* 5-track dual-deck ping-pong gapless continuous-mix BGM engine with smooth seek/scrub */
+/* 6-track dual-deck Apple Music–style staggered perceptual crossfade engine with scrubbing */
 (() => {
   'use strict';
 
-  const MASTER_GAIN = 0.8;
-  const PLAY_FADE_MS = 2000;
-  const PAUSE_FADE_MS = 480;
-  const MANUAL_XFADE_MS = 2400;
+  const MASTER_GAIN = 0.82;
+  const PLAY_FADE_MS = 2400;
+  const PAUSE_FADE_MS = 650;
+  const MANUAL_XFADE_MS = 4000;
+  const AUTO_XFADE_MS = 10000;
+  const AUTO_FADE_LEAD_SEC = 11.5;
 
   function clamp(v, min, max) {
     return Math.max(min, Math.min(max, v));
+  }
+
+  /* Perceptual dB-calibrated crossfade curves:
+   * - Outgoing drops smoothly and steeply into silence ("逐渐锐减"): (1 - t)^2.4
+   * - Incoming enters after a slight breath and swells gently from whisper-soft ("慢慢变大"): u^2.1
+   */
+  function outgoingCurve(t) {
+    return Math.pow(clamp(1 - t, 0, 1), 2.4);
+  }
+
+  function incomingCurve(t) {
+    const u = clamp((t - 0.08) / 0.92, 0, 1);
+    return Math.pow(u, 2.1);
   }
 
   class ContinuousMixBGM {
@@ -16,7 +31,6 @@
       this.tracks = tracks || [];
       this.onUpdate = onUpdate || (() => {});
 
-      // Two reusable audio decks (slot 0 & slot 1) ping-pong across all N tracks
       this.decks = [null, null];
       this.deckTrack = [-1, -1];
       this.deckSrcIdx = [0, 0];
@@ -35,6 +49,7 @@
       this.rafId = 0;
       this.pollId = 0;
       this.fadeToken = 0;
+      this.mixSeq = 0;
       this.lastEmitAt = 0;
       this.initialized = false;
     }
@@ -53,7 +68,7 @@
 
     emit(force = false) {
       const now = performance.now();
-      if (!force && now - this.lastEmitAt < 120) return;
+      if (!force && now - this.lastEmitAt < 110) return;
       this.lastEmitAt = now;
       const dur = this.duration || this.currentTrack?.duration || 0;
       this.onUpdate({
@@ -147,6 +162,34 @@
       };
     }
 
+    /* Wait until incoming deck actually starts delivering audio samples before fading out outgoing deck */
+    waitForAudioFlow(audio, timeoutMs = 2600) {
+      return new Promise((resolve) => {
+        if (!audio) { resolve(); return; }
+        if (!audio.paused && audio.readyState >= 3 && audio.currentTime > 0.02) {
+          resolve();
+          return;
+        }
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          clearInterval(check);
+          audio.removeEventListener('playing', onPlaying);
+          resolve();
+        };
+        const onPlaying = () => {
+          if (audio.readyState >= 3) done();
+        };
+        audio.addEventListener('playing', onPlaying);
+        const check = setInterval(() => {
+          if (!audio.paused && audio.readyState >= 3 && audio.currentTime > 0.01) done();
+        }, 40);
+        const timer = setTimeout(done, timeoutMs);
+      });
+    }
+
     animateGain(durationMs, onStep, onDone) {
       cancelAnimationFrame(this.rafId);
       const token = ++this.fadeToken;
@@ -185,7 +228,7 @@
       deck.muted = false;
       deck.volume = 0;
 
-      // Unlock standby deck silently inside this user gesture so auto-crossfades never block
+      // Silently unlock standby deck inside user gesture so future auto-crossfades never block
       const standbyDeck = this.decks[standby];
       if (standbyDeck && !this.primed[standby]) {
         this.primed[standby] = true;
@@ -213,13 +256,16 @@
         }
       }
 
+      await this.waitForAudioFlow(deck, 1800);
+
       this.primed[slot] = true;
       this.loading = false;
       this.playing = true;
       this.mixing = false;
 
+      // Perceptual swell-in on Play
       this.animateGain(PLAY_FADE_MS, (t) => {
-        this.setSlotVolume(slot, Math.sin(t * Math.PI * 0.5) * this.volume);
+        this.setSlotVolume(slot, Math.pow(t, 1.9) * this.volume);
       });
 
       this.startMonitor();
@@ -228,6 +274,7 @@
 
     pause() {
       if (!this.playing) return;
+      this.mixSeq++;
       this.playing = false;
       this.mixing = false;
       this.stopMonitor();
@@ -240,7 +287,7 @@
       this.animateGain(
         PAUSE_FADE_MS,
         (t) => {
-          const factor = Math.cos(t * Math.PI * 0.5);
+          const factor = Math.pow(1 - t, 2.2);
           this.setSlotVolume(s0, v0 * factor);
           this.setSlotVolume(s1, v1 * factor);
         },
@@ -253,7 +300,6 @@
       this.emit(true);
     }
 
-    /* Seek current track (supports clicking or dragging progress scrubber) */
     seek(ratio01) {
       this.initDecks();
       const r = clamp(ratio01, 0, 0.998);
@@ -261,9 +307,9 @@
       const deck = this.decks[slot];
       if (!deck) return;
 
-      // If scrubbing mid-crossfade, settle cleanly onto active deck
       if (this.mixing) {
-        cancelAnimationFrame(this.fadeToken ? this.rafId : 0);
+        this.mixSeq++;
+        cancelAnimationFrame(this.rafId);
         this.fadeToken++;
         this.mixing = false;
         const other = this.decks[this.standbySlot];
@@ -291,7 +337,6 @@
     }
 
     prev() {
-      // If more than 5s into a track, restart current track; else crossfade to previous
       if (this.playing && this.currentTime > 5 && !this.mixing) {
         this.seek(0);
         return;
@@ -318,8 +363,9 @@
       this.crossfadeTo(target, MANUAL_XFADE_MS);
     }
 
-    crossfadeTo(nextTrackIdx, durationMs) {
+    async crossfadeTo(nextTrackIdx, durationMs) {
       if (!this.tracks.length) return;
+      const seq = ++this.mixSeq;
       const fromSlot = this.activeSlot;
       const toSlot = this.standbySlot;
       const outDeck = this.decks[fromSlot];
@@ -329,18 +375,25 @@
       this.mixing = true;
       this.loadTrackIntoSlot(toSlot, nextTrackIdx);
 
+      // Keep inDeck completely silent while buffering & starting playback!
       inDeck.muted = false;
       inDeck.volume = 0;
       try { inDeck.currentTime = 0; } catch {}
 
-      inDeck.play().catch(() => {
+      try {
+        await inDeck.play();
+      } catch {
         if (this.tryFallbackSource(toSlot)) {
-          inDeck.play().catch(() => {});
+          try { await inDeck.play(); } catch {}
         }
-      });
+      }
+
+      // CRITICAL: wait until incoming track is genuinely flowing audio before tapering outgoing track
+      await this.waitForAudioFlow(inDeck, 2600);
+      if (seq !== this.mixSeq || !this.playing) return;
 
       const outStartVol = outDeck.volume > 0.05 ? outDeck.volume : this.volume;
-      const xfadeMs = durationMs || this.tracks[this.trackIdx]?.crossfadeMs || 8200;
+      const xfadeMs = durationMs || this.tracks[this.trackIdx]?.crossfadeMs || AUTO_XFADE_MS;
       const nextTrackObj = this.tracks[nextTrackIdx];
 
       this.emit(true);
@@ -348,11 +401,14 @@
       this.animateGain(
         xfadeMs,
         (t) => {
-          const outGain = Math.cos(t * Math.PI * 0.5) * outStartVol;
-          const inGain = Math.sin(t * Math.PI * 0.5) * this.volume;
+          if (seq !== this.mixSeq) return;
+          const outGain = outgoingCurve(t) * outStartVol;
+          const inGain = incomingCurve(t) * this.volume;
           this.setSlotVolume(fromSlot, outGain);
           this.setSlotVolume(toSlot, inGain);
-          if (t >= 0.48 && this.trackIdx !== nextTrackIdx) {
+
+          // Update displayed track cleanly at the crossover midpoint
+          if (t >= 0.45 && this.trackIdx !== nextTrackIdx) {
             this.trackIdx = nextTrackIdx;
             this.activeSlot = toSlot;
             this.currentTime = inDeck.currentTime || 0;
@@ -363,6 +419,7 @@
           }
         },
         () => {
+          if (seq !== this.mixSeq) return;
           outDeck.pause();
           try { outDeck.currentTime = 0; } catch {}
           this.setSlotVolume(fromSlot, 0);
@@ -370,7 +427,7 @@
           this.trackIdx = nextTrackIdx;
           this.activeSlot = toSlot;
           this.mixing = false;
-          // Quietly queue the following track onto the now-free standby slot
+          // Pre-buffer the next song immediately into the free deck so future auto-mix has zero buffering wait
           const upcoming = (nextTrackIdx + 1) % this.tracks.length;
           this.loadTrackIntoSlot(fromSlot, upcoming);
           this.emit(true);
@@ -389,26 +446,25 @@
           this.duration = duration;
           this.emit(false);
 
-          // Preload next track into standby slot once 20% through current track
           const upcoming = (this.trackIdx + 1) % this.tracks.length;
-          if (!this.mixing && current > 12 && this.deckTrack[this.standbySlot] !== upcoming) {
+          if (!this.mixing && current > 8 && this.deckTrack[this.standbySlot] !== upcoming) {
             this.loadTrackIntoSlot(this.standbySlot, upcoming);
           }
 
           const remaining = duration - current;
           const isShortFallback = duration < 45;
           const lead = isShortFallback
-            ? Math.min(5.0, duration * 0.22)
-            : (this.tracks[this.trackIdx]?.fadeLead || 9.4);
+            ? Math.min(6.0, duration * 0.24)
+            : (this.tracks[this.trackIdx]?.fadeLead || AUTO_FADE_LEAD_SEC);
           const xfadeMs = isShortFallback
-            ? 4200
-            : (this.tracks[this.trackIdx]?.crossfadeMs || 8200);
+            ? 5000
+            : (this.tracks[this.trackIdx]?.crossfadeMs || AUTO_XFADE_MS);
 
           if (!this.mixing && current > 2.5 && remaining <= lead) {
             this.crossfadeTo(upcoming, xfadeMs);
           }
         }
-      }, 140);
+      }, 120);
     }
 
     stopMonitor() {
